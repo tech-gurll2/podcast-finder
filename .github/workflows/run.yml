@@ -1,0 +1,46 @@
+name: Find Today's Podcasts
+
+on:
+  workflow_dispatch:
+    inputs:
+      keyword:
+        description: 'Search keyword (e.g. AI, startups, true crime)'
+        required: true
+        default: 'AI'
+      timezone:
+        description: 'Your timezone (e.g. Africa/Lagos, America/New_York, UTC)'
+        required: false
+        default: 'UTC'
+      limit:
+        description: 'Max number of shows to check (1-200)'
+        required: false
+        default: '50'
+
+jobs:
+  find-podcasts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run podcast finder
+        run: |
+          python podcast_finder.py "${{ github.event.inputs.keyword }}" \
+            --timezone "${{ github.event.inputs.timezone }}" \
+            --limit ${{ github.event.inputs.limit }}
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: podcast-results
+          path: results_*.csv
+          if-no-files-found: warn
